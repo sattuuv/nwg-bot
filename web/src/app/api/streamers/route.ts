@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isAdminRequest } from '@/lib/auth';
 import mongoose from 'mongoose';
 import connectDB from '@/lib/db';
 import Streamer from '@/models/Streamer';
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+    if (!(await isAdminRequest(request))) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     await connectDB();
     try {
         const body = await request.json();
@@ -69,6 +71,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+    if (!(await isAdminRequest(request))) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     await connectDB();
     try {
         const { searchParams } = new URL(request.url);

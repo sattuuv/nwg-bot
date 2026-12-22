@@ -1,16 +1,14 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { SESSION_COOKIE, verifySessionToken } from '@/lib/auth';
 
-export function middleware(request: NextRequest) {
-    // Only protect /dashboard routes
+export async function middleware(request: NextRequest) {
     if (request.nextUrl.pathname.startsWith('/dashboard')) {
-        const adminSession = request.cookies.get('admin_session');
-
-        if (!adminSession) {
+        const token = request.cookies.get(SESSION_COOKIE)?.value;
+        if (!(await verifySessionToken(token))) {
             return NextResponse.redirect(new URL('/login', request.url));
         }
     }
-
     return NextResponse.next();
 }
 
