@@ -1,0 +1,12 @@
+# Secrets -- never commit real values. bot/.env was tracked in the past:
+# those credentials must be rotated and purged from git history (see SECURITY.md).
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+node_modules/
+.next/
+.DS_Store
+*.log

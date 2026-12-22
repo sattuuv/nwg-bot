@@ -1,18 +1,28 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { SESSION_COOKIE, checkPassword, createSessionToken, sessionCookieOptions } from '@/lib/auth';
 
 export async function POST(req: Request) {
-    const { password } = await req.json();
-
-    // Simple Environment Variable Check
-    // In production, user should set ADMIN_PASSWORD in Vercel
-    const ADMIN_PASS = process.env.ADMIN_PASSWORD || 'admin123';
-
-    if (password === ADMIN_PASS) {
-        const response = NextResponse.json({ success: true });
-        response.cookies.set('admin_session', 'true', { httpOnly: true, path: '/' });
-        return response;
+    let password: unknown;
+    try {
+        ({ password } = await req.json());
+    } catch {
+        return NextResponse.json({ success: false }, { status: 400 });
     }
-
-    return NextResponse.json({ success: false }, { status: 401 });
+    const result = await checkPassword(password);
+    if (result === 'unconfigured') {
+        return NextResponse.json(
+            { success: false, error: 'ADMIN_PASSWORD is not configured on the server' },
+            { status: 503 },
+        );
+    }
+    if (result !== 'ok') {
+        return NextResponse.json({ success: false }, { status: 401 });
+    }
+    const token = await createSessionToken();
+    if (!token) {
+        return NextResponse.json({ success: false, error: 'Session signing is not configured' }, { status: 503 });
+    }
+    const response = NextResponse.json({ success: true });
+    response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+    return response;
 }

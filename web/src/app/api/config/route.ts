@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
+import { isAdminRequest } from '@/lib/auth';
 import connectDB from '@/lib/db';
 import Guild from '@/models/Guild';
 
 export async function GET(request: Request) {
+    if (!(await isAdminRequest(request))) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     await connectDB();
     const guildId = process.env.GUILD_ID;
 
@@ -23,6 +25,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+    if (!(await isAdminRequest(request))) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     await connectDB();
     const guildId = process.env.GUILD_ID;
 
