@@ -43,21 +43,24 @@ module.exports = {
             const amount = interaction.options.getInteger('amount');
             const side = interaction.options.getString('side');
 
-            if (amount > user.balance) return interaction.reply({ content: `You only have $${user.balance}!`, ephemeral: true });
             if (amount < 1) return interaction.reply({ content: "Bet needs to be positive!", ephemeral: true });
+            // Atomic conditional debit: read-modify-write let two concurrent
+            // bets both pass the balance check on the same stale balance.
+            const debited = await User.findOneAndUpdate(
+                { userId, balance: { $gte: amount } },
+                { $inc: { balance: -amount } },
+                { new: true }
+            );
+            if (!debited) return interaction.reply({ content: `You only have $${user.balance}!`, ephemeral: true });
 
             const outcome = Math.random() < 0.5 ? 'heads' : 'tails';
             const win = outcome === side;
 
             if (win) {
-                user.balance += amount;
-                await user.save();
-                return interaction.reply({ content: `🪙 Result: **${outcome.toUpperCase()}**! You WIN $${amount}! New Balance: $${user.balance}` });
-            } else {
-                user.balance -= amount;
-                await user.save();
-                return interaction.reply({ content: `🪙 Result: **${outcome.toUpperCase()}**! You LOST $${amount}. New Balance: $${user.balance}` });
+                const credited = await User.findOneAndUpdate({ userId }, { $inc: { balance: amount * 2 } }, { new: true });
+                return interaction.reply({ content: `🪙 Result: **${outcome.toUpperCase()}**! You WIN $${amount}! New Balance: $${credited.balance}` });
             }
+            return interaction.reply({ content: `🪙 Result: **${outcome.toUpperCase()}**! You LOST $${amount}. New Balance: $${debited.balance}` });
         }
     }
 };

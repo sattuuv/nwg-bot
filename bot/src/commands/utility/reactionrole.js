@@ -45,6 +45,11 @@ module.exports = {
             // Note: Emoji inputs might be actual unicode (🔴) or Discord custom ID string
             const emojiInput = interaction.options.getString(`emoji${i}`);
 
+            const dangerous = role && (role.permissions.has(PermissionFlagsBits.Administrator) || role.permissions.has(PermissionFlagsBits.ManageRoles) || role.permissions.has(PermissionFlagsBits.ManageGuild) || role.permissions.has(PermissionFlagsBits.BanMembers) || role.permissions.has(PermissionFlagsBits.KickMembers));
+            const aboveInvoker = role && !interaction.member.permissions.has(PermissionFlagsBits.Administrator) && role.position >= interaction.member.roles.highest.position;
+            if (role && emojiInput && (dangerous || aboveInvoker || role.managed)) {
+                return interaction.reply({ content: `Role ${role} cannot be a reaction role (privileged or above your highest role).`, ephemeral: true });
+            }
             if (role && emojiInput) {
                 rolesToSave.push({
                     role: role,
