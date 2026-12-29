@@ -1,4 +1,4 @@
-const { Events } = require('discord.js');
+const { Events, PermissionFlagsBits } = require('discord.js');
 const ReactionMessage = require('../models/ReactionMessage');
 
 module.exports = {
@@ -46,7 +46,8 @@ module.exports = {
             const member = await guild.members.fetch(user.id);
             const role = guild.roles.cache.get(targetRole.roleId);
 
-            if (role && member) {
+            const dangerous = role && (role.permissions.has(PermissionFlagsBits.Administrator) || role.permissions.has(PermissionFlagsBits.ManageRoles) || role.permissions.has(PermissionFlagsBits.ManageGuild) || role.permissions.has(PermissionFlagsBits.BanMembers) || role.permissions.has(PermissionFlagsBits.KickMembers));
+            if (role && member && !dangerous && !role.managed && role.position < guild.members.me.roles.highest.position) {
                 try {
                     await member.roles.add(role);
                     // Optional: DM user? No, keep it silent as per standard
